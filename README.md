@@ -13,7 +13,7 @@
   </p>
 
   <p align="center">
-    <i>An automated, deeply observable, and highly secure AWS deployment workflow built for modern cloud ecosystems.</i>
+    <i>An automated, observable and security-focused AWS deployment workflow (lab project).</i>
   </p>
 </div>
 
@@ -22,16 +22,16 @@
 
 ## 📖 Executive Summary
 
-This project establishes a resilient, fully automated **DevSecOps lifecycle** on Amazon Web Services (AWS). Engineered to exceed basic container deployments, it demonstrates the seamless orchestration of an end-to-end production environment featuring **Infrastructure as Code (IaC)**, zero-downtime **CI/CD**, rigorous **security scanning**, and deep **telemetry/observability**.
+This project builds an automated **DevSecOps lifecycle** on Amazon Web Services (AWS). It demonstrates an end-to-end environment featuring **Infrastructure as Code (IaC)**, automated **CI/CD**, rigorous **security scanning**, and deep **telemetry/observability**.
 
-It provides hiring managers and engineers a transparent view into my ability to build hardened, highly available cloud systems.
+It provides hiring managers and engineers a transparent view into my ability to build, secure and monitor cloud systems.
 
 ---
 
 ## 🏛️ Core Architectural Components
 
 ### 1. Infrastructure as Code (Terraform)
-The foundational cloud environment is strictly codified using **Terraform**, ensuring absolute reproducibility.
+The foundational cloud environment is strictly codified using **Terraform**, ensuring reproducibility.
 * **VPC & Subnets:** Custom networking architecture isolating workloads.
 * **Security Groups:** Granular port-level firewall control (Ports 22, 80 open).
 * **EC2 Compute:** Ephemeral Amazon Linux 2 instances dynamically created.
@@ -80,16 +80,16 @@ Continuous Integration and Deployment are completely automated via GitHub Action
 
 ## 🔒 Advanced Security Posture
 
-Security is "shifted left" and treated as an uncompromising layer throughout the pipeline.
+Security is "shifted left" and built into every stage of the pipeline.
 
 1. **Vulnerability Scanning (`Trivy`):**
    * Before any container touches the designated EC2 environment, `Trivy` audits the OS (Alpine/Linux) and application libraries for CVEs (Common Vulnerabilities and Exposures). *The pipeline breaks immediately on CRITICAL findings.*
 2. **Identity & Access Management (IMDSv2 & IAM):**
-   * Static, hardcoded credentials are fully eradicated. Instead, the Amazon EC2 instances communicate with AWS services (like CloudWatch) utilizing **IAM Roles** and **IMDSv2 (Instance Metadata Service vX)**, securing against SSRF attacks natively via Time-To-Live authenticated tokens.
+   * No static AWS credentials are stored on the instance. Instead, the Amazon EC2 instances communicate with AWS services (like CloudWatch) utilizing **IAM Roles** and **IMDSv2 (Instance Metadata Service vX)**, securing against SSRF attacks natively via Time-To-Live authenticated tokens.
 3. **Network Isolation:** 
    * A custom Docker bridge network (`monitoring-network`) was established so the reverse-proxies, monitoring daemons, and application communicate without exposing internal ports externally.
 4. **Hardened Shell Access:**
-   * Instances are only accessible via tightly restricted SSH mapped to ECDSA/RSA keys. No password-based authentication is permitted.
+   * Instances are accessible only via key-based SSH (ECDSA/RSA). No password-based authentication is permitted.
 
 <details>
 <summary><b>🖼️ View DevSecOps Scanning & Access Evidence</b></summary>
@@ -111,14 +111,14 @@ Security is "shifted left" and treated as an uncompromising layer throughout the
 
 ## 📊 Deep Observability & Application Resiliency
 
-To guarantee Service Level Objectives (SLOs), a specialized monitoring stack captures hardware constraints and health status in real-time.
+A monitoring stack captures hardware constraints and health status in real-time.
 
 1. **Docker Health Checks:** 
    * Native Docker daemon validation commands (`curl -f http://localhost/ || exit 1`) ensure containerized traffic routing only happens to healthy processes. The daemon executes `restart: unless-stopped` to self-heal upon application collapse.
 2. **Prometheus & Node Exporter:** 
    * System-level telemetry (CPU, Memory, Disk Space, IOPS) is actively scraped from `node-exporter` targets by industry-standard `Prometheus`.
 3. **Grafana Dashboards:** 
-   * The metric influx is elegantly converted into high-fidelity visual displays, enabling rapid response to abnormal traffic spikes.
+   * Metrics are visualized in Grafana dashboards, enabling rapid response to abnormal traffic spikes.
 
 <details>
 <summary><b>🖼️ View Monitoring Observability Evidence</b></summary>
@@ -137,13 +137,20 @@ To guarantee Service Level Objectives (SLOs), a specialized monitoring stack cap
 
 ---
 
+## ⚠️ Known Limitations & Next Steps
+
+- SSH (port 22) is open to `0.0.0.0/0` for lab convenience → should be restricted to a single IP or replaced by AWS SSM Session Manager.
+- HTTP only (port 80) → next step: HTTPS with an ACM certificate behind an Application Load Balancer.
+- Single EC2 instance → no high availability; next step: Auto Scaling Group across two AZs behind an ALB.
+- The EC2 role uses `CloudWatchFullAccess` → should follow least privilege (e.g. `cloudwatch:PutMetricAlarm` only).
+
 ## 🔧 Engineering Challenges & Troubleshooting
 
 ### Incident: Programmatic CloudWatch Alarm Creation Blocking
 During automation attempts to create **CloudWatch Metrics Alarms** dynamically via the AWS CLI from inside the EC2 instance, the process inherently failed, throwing a `Credentials not found` error despite operating within the AWS VPC perimeter.
 
-### Resolution: Implementation of Zero-Trust IMDSv2
-Instead of passing vulnerable static AWS credentials via repository secrets, I bound an **IAM Role** (`CloudWatchFullAccess`) to the EC2 Instance Profile. Following zero-trust principles, I designed a Bash script to interface safely with **IMDSv2**:
+### Resolution: IAM Instance Role + IMDSv2
+Instead of passing vulnerable static AWS credentials via repository secrets, I bound an **IAM Role** (`CloudWatchFullAccess`) to the EC2 Instance Profile. Following least-exposure principles, I wrote a Bash script to interface safely with **IMDSv2**:
 
 ```bash
 # 1. Generate IMDSv2 secure token dynamically (Prevents SSRF)
