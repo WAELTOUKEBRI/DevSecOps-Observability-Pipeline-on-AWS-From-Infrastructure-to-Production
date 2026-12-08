@@ -76,6 +76,22 @@ Continuous Integration and Deployment are completely automated via GitHub Action
 
 </details>
 
+### 3. GitLab CI Port
+The same workflow is also ported to GitLab CI in [`.gitlab-ci.yml`](.gitlab-ci.yml), with stricter security gates:
+
+| Stage | Job | What it does |
+|---|---|---|
+| lint | `hadolint`, `gitleaks` | Dockerfile lint that fails on errors, and secret scanning of the **full git history** |
+| build | `build_image` | Builds the image from `app/Dockerfile` |
+| scan | `trivy_scan` | Reports HIGH/CRITICAL findings and **fails on fixable CRITICAL vulnerabilities** |
+| push | `push_image` | Pushes to Docker Hub, only when credentials are configured |
+| deploy | `deploy_ec2` | Manual SSH deploy of the app and monitoring stack to EC2 |
+
+<div align="center">
+  <img src="assets/gitlab_pipeline_graph.png" alt="GitLab CI pipeline graph" width="700" />
+  <p><em>Pipeline validated in the GitLab pipeline editor. Next step: a full run on a self-hosted runner.</em></p>
+</div>
+
 ---
 
 ## 🔒 Advanced Security Posture
