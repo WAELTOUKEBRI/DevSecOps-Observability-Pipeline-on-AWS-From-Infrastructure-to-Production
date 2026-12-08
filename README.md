@@ -88,8 +88,8 @@ The same workflow is also ported to GitLab CI in [`.gitlab-ci.yml`](.gitlab-ci.y
 | deploy | `deploy_ec2` | Manual SSH deploy of the app and monitoring stack to EC2 |
 
 <div align="center">
-  <img src="assets/gitlab_pipeline_graph.png" alt="GitLab CI pipeline graph" width="700" />
-  <p><em>Pipeline validated in the GitLab pipeline editor. Next step: a full run on a self-hosted runner.</em></p>
+  <img src="assets/gitlab_pipeline_run.png" alt="Successful GitLab CI pipeline run" width="700" />
+  <p><em>Successful run on a self-hosted GitLab Runner (Docker executor). Trivy first blocked 3 fixable CRITICAL CVEs in the end-of-life <code>nginx:1.25-alpine</code> base; moving to <code>nginx:stable-alpine</code> cleared them.</em></p>
 </div>
 
 ---
